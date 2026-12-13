@@ -101,6 +101,7 @@ export const MODULE_CONFIGS = {
         render: (r) => formatDateID(r.tanggal),
         exportValue: (r) => formatDateID(r.tanggal),
       },
+      { key: "kode_barang", label: "Kode Barang" },
       { key: "barang", label: "Nama Barang" },
       { key: "jenis", label: "Jenis Transaksi" },
       {
@@ -116,6 +117,7 @@ export const MODULE_CONFIGS = {
     fields: [
       { name: "unit_bisnis", label: "Unit Bisnis", type: "dynamic-select", source: "business_units", required: true },
       { name: "tanggal", label: "Tanggal Transaksi", type: "date", required: true },
+      { name: "kode_barang", label: "Kode Barang", type: "text" },
       { name: "barang", label: "Nama Barang", type: "text", required: true },
       {
         name: "jenis",
@@ -140,53 +142,63 @@ export const MODULE_CONFIGS = {
   },
   purchasing: {
     title: "Purchasing & Invoice",
-    subtitle: "Monitoring proses RO, EMRR, MRR, approval, dan invoice",
-    addLabel: "Tambah Monitoring RO",
+    subtitle: "Monitoring proses Pra-RO, RO, MRR, NPB, dan status pengadaan",
+    addLabel: "Tambah Monitoring",
     endpoint: API_ENDPOINTS.PURCHASING,
     fileName: "purchasing-invoice",
-    nameField: "ro",
+    nameField: "uraian",
     columns: [
-      { key: "unit_bisnis", label: "Unit Bisnis" },
+      { key: "uraian", label: "Deskripsi" },
       {
         key: "tanggal",
-        label: "Tgl Pengajuan",
+        label: "Req Date",
         render: (r) => formatDateID(r.tanggal),
         exportValue: (r) => formatDateID(r.tanggal),
       },
-      { key: "ro", label: "Nomor RO" },
-      { key: "uraian", label: "Uraian Barang / Jasa" },
-      { key: "vendor", label: "Vendor" },
+      { key: "unit_bisnis", label: "BU" },
       {
-        key: "nominal",
-        label: "Nominal",
-        render: (r) => formatCurrencyID(r.nominal),
-        exportValue: (r) => formatCurrencyID(r.nominal),
+        key: "pra_ro_date",
+        label: "Pra-RO Date",
+        render: (r) => formatDateID(r.pra_ro_date),
+        exportValue: (r) => formatDateID(r.pra_ro_date),
       },
-      { key: "status", label: "Status Proses" },
-      { key: "invoice", label: "Nomor Invoice" },
+      { key: "no_pra_ro", label: "No Pra RO" },
+      { key: "ro", label: "No RO" },
+      {
+        key: "mrr_date",
+        label: "MRR Date",
+        render: (r) => formatDateID(r.mrr_date),
+        exportValue: (r) => formatDateID(r.mrr_date),
+      },
+      { key: "no_mrr", label: "No. MRR" },
+      {
+        key: "npb_date",
+        label: "NPB Date",
+        render: (r) => formatDateID(r.npb_date),
+        exportValue: (r) => formatDateID(r.npb_date),
+      },
+      { key: "status", label: "Status" },
+      { key: "catatan", label: "Notes" },
       { key: "dokumen_pendukung", label: "Lampiran", render: renderAttachments },
     ],
     fields: [
-      { name: "unit_bisnis", label: "Unit Bisnis", type: "dynamic-select", source: "business_units", required: true },
-      { name: "tanggal", label: "Tanggal Pengajuan", type: "date", required: true },
-      { name: "ro", label: "Nomor RO", type: "text", required: true },
-      { name: "uraian", label: "Uraian Barang / Jasa", type: "text", required: true },
-      { name: "vendor", label: "Vendor", type: "dynamic-select", source: "vendors", required: true },
-      { name: "nominal", label: "Nominal (Rp)", type: "number" },
+      { name: "uraian", label: "Deskripsi", type: "text", required: true, fullWidth: true },
+      { name: "tanggal", label: "Req Date", type: "date", required: true },
+      { name: "unit_bisnis", label: "BU", type: "dynamic-select", source: "business_units", required: true },
+      { name: "pra_ro_date", label: "Pra-RO Date", type: "date" },
+      { name: "no_pra_ro", label: "No Pra RO", type: "text" },
+      { name: "ro", label: "No RO", type: "text" },
+      { name: "mrr_date", label: "MRR Date", type: "date" },
+      { name: "no_mrr", label: "No. MRR", type: "text" },
+      { name: "npb_date", label: "NPB Date", type: "date" },
       {
         name: "status",
-        label: "Status Proses",
+        label: "Status",
         type: "select",
-        options: ["RO", "EMRR", "MRR", "Approval", "Ditolak", "Selesai"],
-        defaultValue: "RO",
+        options: ["Done", "On progress", "Pending", "Waiting Approval", "Cancel"],
+        defaultValue: "On progress",
       },
-      { name: "no_emrr", label: "Nomor EMRR", type: "text" },
-      { name: "no_mrr", label: "Nomor MRR", type: "text" },
-      { name: "approval", label: "Nama / Pihak Approval", type: "text" },
-      { name: "tgl_approval", label: "Tanggal Approval", type: "date" },
-      { name: "invoice", label: "Nomor Invoice", type: "text" },
-      { name: "tgl_invoice", label: "Tanggal Invoice", type: "date" },
-      { name: "catatan", label: "Catatan / Keterangan", type: "textarea", fullWidth: true },
+      { name: "catatan", label: "Notes", type: "textarea", fullWidth: true },
       { name: "dokumen_pendukung", label: "Dokumen Pendukung (PDF/Gambar)", type: "file", accept: ".pdf,.png,.jpg,.jpeg", fullWidth: true },
       { name: "link_gdrive", label: "Link Google Drive", type: "url", placeholder: "https://drive.google.com/...", fullWidth: true },
     ],
@@ -383,6 +395,68 @@ export const MODULE_CONFIGS = {
       { name: "kode", label: "Kode Departemen", type: "text" },
       { name: "nama", label: "Nama Departemen", type: "text", required: true },
       { name: "keterangan", label: "Keterangan", type: "textarea", fullWidth: true },
+    ],
+  },
+  tasks: {
+    title: "Task & Project",
+    subtitle: "Monitoring tugas harian, project, deadline, dan status penyelesaian",
+    addLabel: "Tambah Task / Project",
+    endpoint: API_ENDPOINTS.TASKS,
+    fileName: "task-and-project",
+    nameField: "tugas",
+    columns: [
+      { key: "tugas", label: "Tugas / Project" },
+      {
+        key: "dari_tanggal",
+        label: "Dari Tanggal",
+        render: (r) => formatDateID(r.dari_tanggal),
+        exportValue: (r) => formatDateID(r.dari_tanggal),
+      },
+      {
+        key: "deadline",
+        label: "Deadline",
+        render: (r) => formatDateID(r.deadline),
+        exportValue: (r) => formatDateID(r.deadline),
+      },
+      {
+        key: "link_tugas",
+        label: "Link Tugas",
+        render: (r) =>
+          r.link_tugas ? (
+            <a
+              href={r.link_tugas}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+            >
+              Buka Link
+            </a>
+          ) : (
+            <span className="text-xs text-slate-400">-</span>
+          ),
+      },
+      { key: "status", label: "Status" },
+    ],
+    fields: [
+      { name: "tugas", label: "Tugas / Project", type: "text", required: true, fullWidth: true },
+      { name: "dari_tanggal", label: "Dari Tanggal", type: "date", required: true },
+      { name: "deadline", label: "Deadline", type: "date", required: true },
+      { name: "link_tugas", label: "Link Tugas", type: "url", placeholder: "https://...", fullWidth: true },
+      {
+        name: "status",
+        label: "Status",
+        type: "select",
+        options: [
+          "Not started",
+          "In progress",
+          "On hold",
+          "Pending",
+          "Under review",
+          "Completed",
+          "Cancelled",
+        ],
+        defaultValue: "Not started",
+      },
     ],
   },
 };

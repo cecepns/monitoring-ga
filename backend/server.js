@@ -82,33 +82,30 @@ const MODULES = {
   supplies: {
     table: "supplies",
     dateColumn: "tanggal",
-    searchColumns: ["unit_bisnis", "barang", "jenis", "pic", "catatan"],
-    allowedFields: ["unit_bisnis", "tanggal", "barang", "jenis", "jumlah", "satuan", "pic", "catatan", "dokumen_pendukung", "link_gdrive"],
+    searchColumns: ["unit_bisnis", "kode_barang", "barang", "jenis", "pic", "catatan"],
+    allowedFields: ["unit_bisnis", "tanggal", "kode_barang", "barang", "jenis", "jumlah", "satuan", "pic", "catatan", "dokumen_pendukung", "link_gdrive"],
     requiredFields: ["unit_bisnis", "tanggal", "barang", "jenis", "jumlah", "pic"],
   },
   purchasing: {
     table: "purchasing",
     dateColumn: "tanggal",
-    searchColumns: ["unit_bisnis", "ro", "uraian", "vendor", "status", "no_emrr", "no_mrr", "invoice"],
+    searchColumns: ["unit_bisnis", "ro", "no_pra_ro", "uraian", "no_mrr", "status", "catatan"],
     allowedFields: [
       "unit_bisnis",
       "tanggal",
-      "ro",
       "uraian",
-      "vendor",
-      "nominal",
-      "status",
-      "no_emrr",
+      "pra_ro_date",
+      "no_pra_ro",
+      "ro",
+      "mrr_date",
       "no_mrr",
-      "approval",
-      "tgl_approval",
-      "invoice",
-      "tgl_invoice",
+      "npb_date",
+      "status",
       "catatan",
       "dokumen_pendukung",
       "link_gdrive",
     ],
-    requiredFields: ["unit_bisnis", "tanggal", "ro", "uraian", "vendor"],
+    requiredFields: ["uraian", "tanggal", "unit_bisnis"],
   },
   trips: {
     table: "trips",
@@ -173,6 +170,13 @@ const MODULES = {
     allowedFields: ["kode", "nama", "keterangan"],
     requiredFields: ["nama"],
   },
+  tasks: {
+    table: "tasks",
+    dateColumn: "dari_tanggal",
+    searchColumns: ["tugas", "status", "link_tugas"],
+    allowedFields: ["tugas", "dari_tanggal", "deadline", "link_tugas", "status"],
+    requiredFields: ["tugas", "dari_tanggal", "deadline"],
+  },
 };
 
 // Helper: sanitize payload to allowed fields & convert empty strings on nullable dates
@@ -180,7 +184,7 @@ const pickFields = (body, allowedFields) => {
   const data = {};
   for (const key of allowedFields) {
     if (body[key] !== undefined) {
-      if ((key.startsWith("tgl_") || key === "softfile") && body[key] === "") {
+      if ((key.startsWith("tgl_") || key.endsWith("_date") || key === "softfile") && body[key] === "") {
         data[key] = null;
       } else {
         data[key] = body[key];
@@ -257,7 +261,7 @@ app.get("/api/dashboard", async (req, res) => {
     const [[hkCount]] = await pool.query("SELECT COUNT(*) AS total, SUM(status = 'Selesai') AS selesai FROM housekeeping");
     const [[licCount]] = await pool.query("SELECT COUNT(*) AS total FROM licenses");
     const [[supCount]] = await pool.query("SELECT COUNT(*) AS total FROM supplies");
-    const [[purCount]] = await pool.query("SELECT COUNT(*) AS total, SUM(status != 'Selesai' AND status != 'Ditolak') AS terbuka FROM purchasing");
+    const [[purCount]] = await pool.query("SELECT COUNT(*) AS total, SUM(status != 'Done' AND status != 'Cancel') AS terbuka FROM purchasing");
     const [[tripCount]] = await pool.query("SELECT COUNT(*) AS total, SUM(status != 'Selesai') AS proses FROM trips");
     const [[sopCount]] = await pool.query("SELECT COUNT(*) AS total, SUM(status = 'Aktif') AS aktif FROM sops");
 
@@ -567,7 +571,25 @@ async function ensureMasterTables() {
       "ALTER TABLE trips ADD COLUMN link_gdrive VARCHAR(500) DEFAULT ''",
       "ALTER TABLE sops ADD COLUMN dokumen_pendukung VARCHAR(255) DEFAULT NULL",
       "ALTER TABLE sops ADD COLUMN link_gdrive VARCHAR(500) DEFAULT ''",
+      "ALTER TABLE purchasing ADD COLUMN pra_ro_date DATE DEFAULT NULL",
+      "ALTER TABLE purchasing ADD COLUMN no_pra_ro VARCHAR(100) DEFAULT ''",
+      "ALTER TABLE purchasing ADD COLUMN mrr_date DATE DEFAULT NULL",
+      "ALTER TABLE purchasing ADD COLUMN npb_date DATE DEFAULT NULL",
+      "ALTER TABLE purchasing MODIFY COLUMN status VARCHAR(50) DEFAULT 'On progress'",
+      "ALTER TABLE supplies ADD COLUMN kode_barang VARCHAR(100) DEFAULT ''",
     ];
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tasks (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        tugas VARCHAR(255) NOT NULL,
+        dari_tanggal DATE NOT NULL,
+        deadline DATE NOT NULL,
+        link_tugas VARCHAR(500) DEFAULT '',
+        status VARCHAR(50) DEFAULT 'Not started',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      )
+    `);
     for (const sql of alterStatements) {
       try {
         await pool.query(sql);

@@ -1,0 +1,8 @@
+USE monitoring_ga;
+
+ALTER TABLE purchasing
+  ADD COLUMN pra_ro_date DATE DEFAULT NULL,
+  ADD COLUMN no_pra_ro VARCHAR(100) DEFAULT '',
+  ADD COLUMN mrr_date DATE DEFAULT NULL,
+  ADD COLUMN npb_date DATE DEFAULT NULL,
+  MODIFY COLUMN status VARCHAR(50) DEFAULT 'On progress';

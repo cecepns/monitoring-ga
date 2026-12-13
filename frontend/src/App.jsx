@@ -43,6 +43,14 @@ export default function App() {
           }
         />
         <Route
+          path="/tasks"
+          element={
+            <ProtectedRoute user={user}>
+              <ModuleCrudPage moduleKey="tasks" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/housekeeping"
           element={
             <ProtectedRoute user={user}>

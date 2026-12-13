@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
+  CheckSquare,
   Sparkles,
   FileBadge2,
   Package,
@@ -24,7 +25,10 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 const MENU_GROUPS = [
   {
     group: "Utama",
-    items: [{ path: "/", label: "Dashboard", icon: LayoutDashboard }],
+    items: [
+      { path: "/", label: "Dashboard", icon: LayoutDashboard },
+      { path: "/tasks", label: "Task & Project", icon: CheckSquare },
+    ],
   },
   {
     group: "Operasional GA",
