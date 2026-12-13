@@ -103,7 +103,7 @@ export function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-indigo-900/60 bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 text-indigo-100 transition-all duration-300 ease-in-out lg:static ${
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen flex-col border-r border-indigo-900/60 bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 text-indigo-100 transition-all duration-300 ease-in-out lg:sticky lg:top-0 ${
           collapsed ? "lg:w-20" : "lg:w-64"
         } ${
           mobileOpen ? "translate-x-0 w-64" : "-translate-x-full lg:translate-x-0"
