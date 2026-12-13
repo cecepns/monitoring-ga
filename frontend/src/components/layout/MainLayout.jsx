@@ -1,10 +1,24 @@
-import { useState } from "react";
-import { Menu, UserCircle2, LogOut } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Menu, UserCircle2, LogOut, Settings } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 
 export function MainLayout({ children, title, subtitle }) {
+  const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const storedUser = (() => {
     try {
@@ -52,22 +66,47 @@ export function MainLayout({ children, title, subtitle }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
-              <UserCircle2 className="h-4 w-4 text-indigo-600" />
-              <span className="text-xs font-medium text-slate-700">
-                {storedUser?.name || "Admin GA"}
-              </span>
-            </div>
+          <div className="relative" ref={menuRef}>
             <button
               type="button"
-              onClick={handleLogout}
-              title="Keluar"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-rose-50 hover:text-rose-600"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="Menu Akun"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-indigo-600 transition-colors hover:bg-indigo-50"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Keluar</span>
+              <UserCircle2 className="h-5 w-5" />
             </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 mt-2 w-52 rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg">
+                <div className="border-b border-slate-100 px-3.5 py-2">
+                  <p className="truncate text-xs font-semibold text-slate-900">
+                    {storedUser?.name || "Admin GA"}
+                  </p>
+                  <p className="truncate text-[11px] text-slate-500">
+                    {storedUser?.role || "Admin"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigate("/settings");
+                  }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                >
+                  <Settings className="h-3.5 w-3.5 text-slate-500" />
+                  Edit Profile
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Keluar
+                </button>
+              </div>
+            )}
           </div>
         </header>
 
