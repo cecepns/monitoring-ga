@@ -59,7 +59,7 @@ const MODULES = {
     table: "housekeeping",
     dateColumn: "tanggal",
     searchColumns: ["unit_bisnis", "lantai", "ob", "aktivitas", "status", "catatan"],
-    allowedFields: ["unit_bisnis", "tanggal", "lantai", "ob", "aktivitas", "status", "catatan", "dokumen_pendukung", "link_gdrive", "foto_temuan"],
+    allowedFields: ["unit_bisnis", "tanggal", "lantai", "ob", "aktivitas", "status", "catatan", "dokumen_pendukung", "link_gdrive", "foto_temuan", "foto_setelah"],
     requiredFields: ["unit_bisnis", "tanggal", "lantai", "ob", "aktivitas"],
   },
   licenses: {
@@ -379,6 +379,8 @@ Object.entries(MODULES).forEach(([key, config]) => {
         if (req.files.softfile?.[0]) payload.softfile = `/uploads/${req.files.softfile[0].filename}`;
         if (req.files.dokumen_pendukung?.[0]) payload.dokumen_pendukung = `/uploads/${req.files.dokumen_pendukung[0].filename}`;
         if (req.files.foto_temuan?.[0]) payload.foto_temuan = `/uploads/${req.files.foto_temuan[0].filename}`;
+        if (req.files.foto_setelah?.[0]) payload.foto_setelah = `/uploads/${req.files.foto_setelah[0].filename}`;
+        if (req.files.foto_setelah?.[0]) payload.foto_setelah = `/uploads/${req.files.foto_setelah[0].filename}`;
       }
 
       for (const reqField of config.requiredFields) {
@@ -418,6 +420,8 @@ Object.entries(MODULES).forEach(([key, config]) => {
         if (req.files.softfile?.[0]) payload.softfile = `/uploads/${req.files.softfile[0].filename}`;
         if (req.files.dokumen_pendukung?.[0]) payload.dokumen_pendukung = `/uploads/${req.files.dokumen_pendukung[0].filename}`;
         if (req.files.foto_temuan?.[0]) payload.foto_temuan = `/uploads/${req.files.foto_temuan[0].filename}`;
+        if (req.files.foto_setelah?.[0]) payload.foto_setelah = `/uploads/${req.files.foto_setelah[0].filename}`;
+        if (req.files.foto_setelah?.[0]) payload.foto_setelah = `/uploads/${req.files.foto_setelah[0].filename}`;
       }
 
       const cols = Object.keys(payload);
@@ -443,6 +447,7 @@ Object.entries(MODULES).forEach(([key, config]) => {
     { name: "softfile", maxCount: 1 },
     { name: "dokumen_pendukung", maxCount: 1 },
     { name: "foto_temuan", maxCount: 1 },
+    { name: "foto_setelah", maxCount: 1 },
   ]);
 
   app.post(basePath, uploadFields, createHandler);
@@ -577,6 +582,7 @@ async function ensureMasterTables() {
       "ALTER TABLE purchasing ADD COLUMN npb_date DATE DEFAULT NULL",
       "ALTER TABLE purchasing MODIFY COLUMN status VARCHAR(50) DEFAULT 'On progress'",
       "ALTER TABLE supplies ADD COLUMN kode_barang VARCHAR(100) DEFAULT ''",
+      "ALTER TABLE housekeeping ADD COLUMN foto_setelah VARCHAR(255) DEFAULT NULL",
     ];
     await pool.query(`
       CREATE TABLE IF NOT EXISTS tasks (

@@ -6,7 +6,11 @@ const ASSET_URL =
   "https://api.kingcreativestudio.my.id/monitoring-ga";
 
 const renderAttachments = (row) => {
-  const hasAny = row.dokumen_pendukung || row.foto_temuan || row.link_gdrive;
+  const hasAny =
+    row.dokumen_pendukung ||
+    row.foto_temuan ||
+    row.foto_setelah ||
+    row.link_gdrive;
   if (!hasAny) return <span className="text-xs text-slate-400">-</span>;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -25,9 +29,19 @@ const renderAttachments = (row) => {
           href={`${ASSET_URL}${row.foto_temuan}`}
           target="_blank"
           rel="noreferrer"
+          className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 hover:bg-amber-100"
+        >
+          Foto Sebelum
+        </a>
+      )}
+      {row.foto_setelah && (
+        <a
+          href={`${ASSET_URL}${row.foto_setelah}`}
+          target="_blank"
+          rel="noreferrer"
           className="inline-flex items-center rounded-md bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 hover:bg-sky-100"
         >
-          Foto
+          Foto Sesudah
         </a>
       )}
       {row.link_gdrive && (
@@ -83,7 +97,8 @@ export const MODULE_CONFIGS = {
       { name: "catatan", label: "Temuan / Catatan", type: "textarea", fullWidth: true },
       { name: "dokumen_pendukung", label: "Dokumen Pendukung (PDF)", type: "file", accept: ".pdf,.png,.jpg,.jpeg", fullWidth: true },
       { name: "link_gdrive", label: "Link Google Drive", type: "url", placeholder: "https://drive.google.com/...", fullWidth: true },
-      { name: "foto_temuan", label: "Foto Temuan (JPG/PNG)", type: "file", accept: ".jpg,.jpeg,.png", fullWidth: true },
+      { name: "foto_temuan", label: "Foto Temuan / Sebelum Perbaikan (JPG/PNG)", type: "file", accept: ".jpg,.jpeg,.png", fullWidth: true },
+      { name: "foto_setelah", label: "Foto Setelah Perbaikan (JPG/PNG)", type: "file", accept: ".jpg,.jpeg,.png", fullWidth: true },
     ],
   },
   supplies: {
