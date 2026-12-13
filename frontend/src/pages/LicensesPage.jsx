@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Plus, FileDown, FileText, Upload } from "lucide-react";
+import { Plus, FileDown, ExternalLink } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { DataTable } from "@/components/ui/DataTable";
 import { Modal } from "@/components/ui/Modal";
@@ -25,6 +25,7 @@ const INITIAL_FORM = {
   tanggal_terbit: "",
   masa_berlaku: "",
   ownership: "",
+  softfile: "",
   keterangan: "",
 };
 
@@ -55,7 +56,6 @@ export function LicensesPage() {
   const [exportOpen, setExportOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
-  const [softfile, setSoftfile] = useState(null);
   const [saving, setSaving] = useState(false);
   const [buOptions, setBuOptions] = useState([]);
 
@@ -91,7 +91,6 @@ export function LicensesPage() {
   const openCreate = () => {
     setEditingId(null);
     setForm(INITIAL_FORM);
-    setSoftfile(null);
     setModalOpen(true);
   };
 
@@ -104,9 +103,9 @@ export function LicensesPage() {
       tanggal_terbit: row.tanggal_terbit || "",
       masa_berlaku: row.masa_berlaku || "",
       ownership: row.ownership || "",
+      softfile: row.softfile || "",
       keterangan: row.keterangan || "",
     });
-    setSoftfile(null);
     setModalOpen(true);
   };
 
@@ -125,21 +124,11 @@ export function LicensesPage() {
 
     setSaving(true);
     try {
-      const formData = new FormData();
-      Object.entries(form).forEach(([k, v]) => formData.append(k, v ?? ""));
-      if (softfile) {
-        formData.append("softfile", softfile);
-      }
-
       if (editingId) {
-        await request.put(API_ENDPOINTS.LICENSES.DETAIL(editingId), formData, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
+        await request.put(API_ENDPOINTS.LICENSES.DETAIL(editingId), form);
         toast.success("Data License & Agreement berhasil diperbarui");
       } else {
-        await request.post(API_ENDPOINTS.LICENSES.LIST, formData, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
+        await request.post(API_ENDPOINTS.LICENSES.LIST, form);
         toast.success("Data License & Agreement berhasil ditambahkan");
       }
       setModalOpen(false);
@@ -211,21 +200,24 @@ export function LicensesPage() {
     {
       key: "softfile",
       label: "Softfile",
-      render: (row) =>
-        row.softfile ? (
+      render: (row) => {
+        if (!row.softfile) return <span className="text-xs text-slate-400">-</span>;
+        const href = row.softfile.startsWith("http")
+          ? row.softfile
+          : `${ASSET_URL}${row.softfile}`;
+        return (
           <a
-            href={`${ASSET_URL}${row.softfile}`}
+            href={href}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200"
+            className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
           >
-            <FileText className="h-3.5 w-3.5" />
-            Lihat File
+            <ExternalLink className="h-3.5 w-3.5" />
+            Buka Link
           </a>
-        ) : (
-          <span className="text-xs text-slate-400">-</span>
-        ),
-      exportValue: (row) => (row.softfile ? `${ASSET_URL}${row.softfile}` : "-"),
+        );
+      },
+      exportValue: (row) => row.softfile || "-",
     },
     { key: "keterangan", label: "Keterangan" },
   ];
@@ -350,18 +342,15 @@ export function LicensesPage() {
 
           <div className="space-y-1.5">
             <label className="block text-xs font-medium text-slate-700">
-              Softfile (PDF / Gambar / DOC)
+              Link Softfile (Google Drive / URL)
             </label>
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-100">
-              <Upload className="h-4 w-4 text-slate-500" />
-              <span>{softfile ? softfile.name : "Pilih file softfile..."}</span>
-              <input
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-                onChange={(e) => setSoftfile(e.target.files?.[0] || null)}
-                className="hidden"
-              />
-            </label>
+            <input
+              type="url"
+              value={form.softfile}
+              onChange={(e) => setForm({ ...form, softfile: e.target.value })}
+              placeholder="https://drive.google.com/..."
+              className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            />
           </div>
 
           <div className="space-y-1.5">

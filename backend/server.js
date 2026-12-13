@@ -293,6 +293,27 @@ app.get("/api/dashboard", async (req, res) => {
   }
 });
 
+// Stock summary per item for Household Supplies
+app.get("/api/supplies/stock", async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT
+        kode_barang,
+        barang,
+        satuan,
+        SUM(CASE WHEN jenis = 'Barang Masuk' THEN jumlah ELSE 0 END) AS total_masuk,
+        SUM(CASE WHEN jenis = 'Barang Keluar' THEN jumlah ELSE 0 END) AS total_keluar,
+        SUM(CASE WHEN jenis = 'Barang Masuk' THEN jumlah ELSE -jumlah END) AS sisa_stok
+      FROM supplies
+      GROUP BY kode_barang, barang, satuan
+      ORDER BY sisa_stok ASC, barang ASC
+    `);
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // Register CRUD routes for all modules
 Object.entries(MODULES).forEach(([key, config]) => {
   const basePath = `/api/${key}`;

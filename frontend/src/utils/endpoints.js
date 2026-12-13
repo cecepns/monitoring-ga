@@ -18,6 +18,7 @@ export const API_ENDPOINTS = {
   SUPPLIES: {
     LIST: "/supplies",
     DETAIL: (id) => `/supplies/${id}`,
+    STOCK: "/supplies/stock",
   },
   PURCHASING: {
     LIST: "/purchasing",

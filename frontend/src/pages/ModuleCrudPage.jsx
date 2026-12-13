@@ -58,6 +58,7 @@ export function ModuleCrudPage({ moduleKey }) {
     vendors: [],
     departments: [],
   });
+  const [stockSummary, setStockSummary] = useState([]);
 
   useEffect(() => {
     const loadMasterOptions = async () => {
@@ -98,12 +99,18 @@ export function ModuleCrudPage({ moduleKey }) {
       });
       setRows(res.data || []);
       setPagination(res.pagination || { page: 1, limit, total: 0, totalPages: 1 });
+      if (moduleKey === "supplies") {
+        request
+          .get(API_ENDPOINTS.SUPPLIES.STOCK)
+          .then((sRes) => setStockSummary(sRes.data || []))
+          .catch(() => {});
+      }
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [config.endpoint.LIST, page, limit, debouncedSearch]);
+  }, [config.endpoint.LIST, moduleKey, page, limit, debouncedSearch]);
 
   useEffect(() => {
     fetchData();
@@ -205,6 +212,55 @@ export function ModuleCrudPage({ moduleKey }) {
             </button>
           )}
         </div>
+
+        {moduleKey === "supplies" && stockSummary.length > 0 && (
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Ringkasan Sisa Stok per Item
+            </h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {stockSummary.map((item, idx) => {
+                const sisa = Number(item.sisa_stok || 0);
+                const statusClass =
+                  sisa <= 0
+                    ? "border-rose-200 bg-rose-50/70 text-rose-700"
+                    : sisa <= 5
+                    ? "border-amber-200 bg-amber-50/70 text-amber-700"
+                    : "border-emerald-200 bg-emerald-50/60 text-emerald-700";
+                const statusLabel =
+                  sisa <= 0 ? "Habis" : sisa <= 5 ? "Menipis" : "Aman";
+                return (
+                  <div
+                    key={`${item.kode_barang}-${item.barang}-${idx}`}
+                    className={`rounded-lg border p-3 ${statusClass}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        {item.kode_barang && (
+                          <p className="truncate text-[10px] font-semibold uppercase opacity-75">
+                            {item.kode_barang}
+                          </p>
+                        )}
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {item.barang}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold">
+                        {statusLabel}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-lg font-bold">
+                      {sisa} <span className="text-xs font-medium">{item.satuan}</span>
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-600">
+                      Masuk: {item.total_masuk} • Keluar: {item.total_keluar}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <DataTable
           columns={config.columns}
