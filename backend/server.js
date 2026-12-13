@@ -59,7 +59,7 @@ const MODULES = {
     table: "housekeeping",
     dateColumn: "tanggal",
     searchColumns: ["unit_bisnis", "lantai", "ob", "aktivitas", "status", "catatan"],
-    allowedFields: ["unit_bisnis", "tanggal", "lantai", "ob", "aktivitas", "status", "catatan"],
+    allowedFields: ["unit_bisnis", "tanggal", "lantai", "ob", "aktivitas", "status", "catatan", "dokumen_pendukung", "link_gdrive", "foto_temuan"],
     requiredFields: ["unit_bisnis", "tanggal", "lantai", "ob", "aktivitas"],
   },
   licenses: {
@@ -74,6 +74,7 @@ const MODULES = {
       "masa_berlaku",
       "ownership",
       "softfile",
+      "link_gdrive",
       "keterangan",
     ],
     requiredFields: ["bisnis_unit", "nama_perizinan", "tanggal_terbit", "masa_berlaku", "ownership"],
@@ -82,7 +83,7 @@ const MODULES = {
     table: "supplies",
     dateColumn: "tanggal",
     searchColumns: ["unit_bisnis", "barang", "jenis", "pic", "catatan"],
-    allowedFields: ["unit_bisnis", "tanggal", "barang", "jenis", "jumlah", "satuan", "pic", "catatan"],
+    allowedFields: ["unit_bisnis", "tanggal", "barang", "jenis", "jumlah", "satuan", "pic", "catatan", "dokumen_pendukung", "link_gdrive"],
     requiredFields: ["unit_bisnis", "tanggal", "barang", "jenis", "jumlah", "pic"],
   },
   purchasing: {
@@ -104,6 +105,8 @@ const MODULES = {
       "invoice",
       "tgl_invoice",
       "catatan",
+      "dokumen_pendukung",
+      "link_gdrive",
     ],
     requiredFields: ["unit_bisnis", "tanggal", "ro", "uraian", "vendor"],
   },
@@ -123,6 +126,8 @@ const MODULES = {
       "verifikasi",
       "status",
       "catatan",
+      "dokumen_pendukung",
+      "link_gdrive",
     ],
     requiredFields: ["unit_bisnis", "karyawan", "nomor", "tujuan", "tanggal", "selesai"],
   },
@@ -130,7 +135,7 @@ const MODULES = {
     table: "sops",
     dateColumn: "tanggal",
     searchColumns: ["unit_bisnis", "nama", "nomor", "departemen", "pic", "status"],
-    allowedFields: ["unit_bisnis", "nama", "nomor", "departemen", "pic", "tanggal", "review", "status", "catatan"],
+    allowedFields: ["unit_bisnis", "nama", "nomor", "departemen", "pic", "tanggal", "review", "status", "catatan", "dokumen_pendukung", "link_gdrive"],
     requiredFields: ["unit_bisnis", "nama", "nomor", "departemen", "pic", "tanggal", "review"],
   },
   users: {
@@ -359,12 +364,17 @@ Object.entries(MODULES).forEach(([key, config]) => {
     }
   });
 
-  // POST create (with optional file upload for licenses)
+  // POST create (with optional file upload)
   const createHandler = async (req, res) => {
     try {
       const payload = pickFields(req.body, config.allowedFields);
       if (req.file) {
         payload.softfile = `/uploads/${req.file.filename}`;
+      }
+      if (req.files) {
+        if (req.files.softfile?.[0]) payload.softfile = `/uploads/${req.files.softfile[0].filename}`;
+        if (req.files.dokumen_pendukung?.[0]) payload.dokumen_pendukung = `/uploads/${req.files.dokumen_pendukung[0].filename}`;
+        if (req.files.foto_temuan?.[0]) payload.foto_temuan = `/uploads/${req.files.foto_temuan[0].filename}`;
       }
 
       for (const reqField of config.requiredFields) {
@@ -400,6 +410,11 @@ Object.entries(MODULES).forEach(([key, config]) => {
       if (req.file) {
         payload.softfile = `/uploads/${req.file.filename}`;
       }
+      if (req.files) {
+        if (req.files.softfile?.[0]) payload.softfile = `/uploads/${req.files.softfile[0].filename}`;
+        if (req.files.dokumen_pendukung?.[0]) payload.dokumen_pendukung = `/uploads/${req.files.dokumen_pendukung[0].filename}`;
+        if (req.files.foto_temuan?.[0]) payload.foto_temuan = `/uploads/${req.files.foto_temuan[0].filename}`;
+      }
 
       const cols = Object.keys(payload);
       if (cols.length === 0) {
@@ -420,13 +435,14 @@ Object.entries(MODULES).forEach(([key, config]) => {
     }
   };
 
-  if (key === "licenses") {
-    app.post(basePath, upload.single("softfile"), createHandler);
-    app.put(`${basePath}/:id`, upload.single("softfile"), updateHandler);
-  } else {
-    app.post(basePath, createHandler);
-    app.put(`${basePath}/:id`, updateHandler);
-  }
+  const uploadFields = upload.fields([
+    { name: "softfile", maxCount: 1 },
+    { name: "dokumen_pendukung", maxCount: 1 },
+    { name: "foto_temuan", maxCount: 1 },
+  ]);
+
+  app.post(basePath, uploadFields, createHandler);
+  app.put(`${basePath}/:id`, uploadFields, updateHandler);
 
   // DELETE
   app.delete(`${basePath}/:id`, async (req, res) => {
@@ -535,6 +551,29 @@ async function ensureMasterTables() {
         ('DEPT-FIN', 'Finance & Accounting', 'Keuangan & Perpajakan'),
         ('DEPT-IT', 'Information Technology', 'Sistem & Infrastruktur IT')
       `);
+    }
+
+    // Ensure attachment & gdrive columns exist on operational tables
+    const alterStatements = [
+      "ALTER TABLE housekeeping ADD COLUMN dokumen_pendukung VARCHAR(255) DEFAULT NULL",
+      "ALTER TABLE housekeeping ADD COLUMN link_gdrive VARCHAR(500) DEFAULT ''",
+      "ALTER TABLE housekeeping ADD COLUMN foto_temuan VARCHAR(255) DEFAULT NULL",
+      "ALTER TABLE licenses ADD COLUMN link_gdrive VARCHAR(500) DEFAULT ''",
+      "ALTER TABLE supplies ADD COLUMN dokumen_pendukung VARCHAR(255) DEFAULT NULL",
+      "ALTER TABLE supplies ADD COLUMN link_gdrive VARCHAR(500) DEFAULT ''",
+      "ALTER TABLE purchasing ADD COLUMN dokumen_pendukung VARCHAR(255) DEFAULT NULL",
+      "ALTER TABLE purchasing ADD COLUMN link_gdrive VARCHAR(500) DEFAULT ''",
+      "ALTER TABLE trips ADD COLUMN dokumen_pendukung VARCHAR(255) DEFAULT NULL",
+      "ALTER TABLE trips ADD COLUMN link_gdrive VARCHAR(500) DEFAULT ''",
+      "ALTER TABLE sops ADD COLUMN dokumen_pendukung VARCHAR(255) DEFAULT NULL",
+      "ALTER TABLE sops ADD COLUMN link_gdrive VARCHAR(500) DEFAULT ''",
+    ];
+    for (const sql of alterStatements) {
+      try {
+        await pool.query(sql);
+      } catch {
+        // Column already exists
+      }
     }
   } catch (err) {
     console.error("Auto-migration warning:", err.message);

@@ -37,6 +37,9 @@ export const MODULE_CONFIGS = {
         defaultValue: "Belum Dikerjakan",
       },
       { name: "catatan", label: "Temuan / Catatan", type: "textarea", fullWidth: true },
+      { name: "dokumen_pendukung", label: "Dokumen Pendukung (PDF)", type: "file", accept: ".pdf,.png,.jpg,.jpeg", fullWidth: true },
+      { name: "link_gdrive", label: "Link Google Drive", type: "url", placeholder: "https://drive.google.com/...", fullWidth: true },
+      { name: "foto_temuan", label: "Foto Temuan (JPG/PNG)", type: "file", accept: ".jpg,.jpeg,.png", fullWidth: true },
     ],
   },
   supplies: {
@@ -86,6 +89,8 @@ export const MODULE_CONFIGS = {
       },
       { name: "pic", label: "PIC / Penerima", type: "text", required: true },
       { name: "catatan", label: "Keterangan", type: "textarea", fullWidth: true },
+      { name: "dokumen_pendukung", label: "Dokumen Pendukung (PDF/Gambar)", type: "file", accept: ".pdf,.png,.jpg,.jpeg", fullWidth: true },
+      { name: "link_gdrive", label: "Link Google Drive", type: "url", placeholder: "https://drive.google.com/...", fullWidth: true },
     ],
   },
   purchasing: {
@@ -136,6 +141,8 @@ export const MODULE_CONFIGS = {
       { name: "invoice", label: "Nomor Invoice", type: "text" },
       { name: "tgl_invoice", label: "Tanggal Invoice", type: "date" },
       { name: "catatan", label: "Catatan / Keterangan", type: "textarea", fullWidth: true },
+      { name: "dokumen_pendukung", label: "Dokumen Pendukung (PDF/Gambar)", type: "file", accept: ".pdf,.png,.jpg,.jpeg", fullWidth: true },
+      { name: "link_gdrive", label: "Link Google Drive", type: "url", placeholder: "https://drive.google.com/...", fullWidth: true },
     ],
   },
   trips: {
@@ -189,6 +196,8 @@ export const MODULE_CONFIGS = {
         defaultValue: "Belum Diajukan",
       },
       { name: "catatan", label: "Catatan Pemeriksaan", type: "textarea", fullWidth: true },
+      { name: "dokumen_pendukung", label: "Dokumen Pendukung (PDF/Gambar)", type: "file", accept: ".pdf,.png,.jpg,.jpeg", fullWidth: true },
+      { name: "link_gdrive", label: "Link Google Drive", type: "url", placeholder: "https://drive.google.com/...", fullWidth: true },
     ],
   },
   sop: {
@@ -234,6 +243,8 @@ export const MODULE_CONFIGS = {
         defaultValue: "Draft",
       },
       { name: "catatan", label: "Catatan / Keterangan", type: "textarea", fullWidth: true },
+      { name: "dokumen_pendukung", label: "Dokumen Pendukung (PDF/Gambar)", type: "file", accept: ".pdf,.png,.jpg,.jpeg", fullWidth: true },
+      { name: "link_gdrive", label: "Link Google Drive", type: "url", placeholder: "https://drive.google.com/...", fullWidth: true },
     ],
   },
   business_units: {

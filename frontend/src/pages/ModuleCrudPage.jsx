@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Plus, FileDown } from "lucide-react";
+import { Plus, FileDown, Upload } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { DataTable } from "@/components/ui/DataTable";
 import { Modal } from "@/components/ui/Modal";
@@ -50,6 +50,7 @@ export function ModuleCrudPage({ moduleKey }) {
   const [exportOpen, setExportOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(() => buildInitialForm(config.fields));
+  const [fileInputs, setFileInputs] = useState({});
   const [saving, setSaving] = useState(false);
   const [dynamicOptions, setDynamicOptions] = useState({
     business_units: [],
@@ -111,6 +112,7 @@ export function ModuleCrudPage({ moduleKey }) {
   const openCreate = () => {
     setEditingId(null);
     setForm(buildInitialForm(config.fields));
+    setFileInputs({});
     setModalOpen(true);
   };
 
@@ -118,9 +120,12 @@ export function ModuleCrudPage({ moduleKey }) {
     setEditingId(row.id);
     const nextForm = {};
     config.fields.forEach((f) => {
-      nextForm[f.name] = row[f.name] ?? f.defaultValue ?? "";
+      if (f.type !== "file") {
+        nextForm[f.name] = row[f.name] ?? f.defaultValue ?? "";
+      }
     });
     setForm(nextForm);
+    setFileInputs({});
     setModalOpen(true);
   };
 
@@ -135,11 +140,25 @@ export function ModuleCrudPage({ moduleKey }) {
 
     setSaving(true);
     try {
+      const hasFileField = config.fields.some((f) => f.type === "file");
+      let payload = form;
+      let reqConfig = {};
+
+      if (hasFileField) {
+        const fd = new FormData();
+        Object.entries(form).forEach(([k, v]) => fd.append(k, v ?? ""));
+        Object.entries(fileInputs).forEach(([k, file]) => {
+          if (file) fd.append(k, file);
+        });
+        payload = fd;
+        reqConfig = { headers: { "Content-Type": "multipart/form-data" } };
+      }
+
       if (editingId) {
-        await request.put(config.endpoint.DETAIL(editingId), form);
+        await request.put(config.endpoint.DETAIL(editingId), payload, reqConfig);
         toast.success("Data berhasil diperbarui");
       } else {
-        await request.post(config.endpoint.LIST, form);
+        await request.post(config.endpoint.LIST, payload, reqConfig);
         toast.success("Data berhasil ditambahkan");
       }
       setModalOpen(false);
@@ -260,6 +279,33 @@ export function ModuleCrudPage({ moduleKey }) {
                   </div>
                 );
               }
+              if (field.type === "file") {
+                const pickedFile = fileInputs[field.name];
+                return (
+                  <div key={field.name} className="space-y-1.5 sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-700">
+                      {field.label}
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-100">
+                      <Upload className="h-4 w-4 text-slate-500" />
+                      <span>
+                        {pickedFile ? pickedFile.name : "Pilih file (maks. 10 MB)..."}
+                      </span>
+                      <input
+                        type="file"
+                        accept={field.accept || ".pdf,.png,.jpg,.jpeg"}
+                        onChange={(e) =>
+                          setFileInputs((prev) => ({
+                            ...prev,
+                            [field.name]: e.target.files?.[0] || null,
+                          }))
+                        }
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                );
+              }
               return (
                 <div key={field.name} className={`space-y-1.5 ${field.fullWidth ? "sm:col-span-2" : ""}`}>
                   <label className="block text-xs font-medium text-slate-700">
@@ -267,6 +313,7 @@ export function ModuleCrudPage({ moduleKey }) {
                   </label>
                   <input
                     type={field.type}
+                    placeholder={field.placeholder || ""}
                     value={form[field.name] ?? ""}
                     onChange={(e) => setForm({ ...form, [field.name]: e.target.value })}
                     className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
