@@ -1,0 +1,308 @@
+import { useCallback, useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import { Plus, FileDown } from "lucide-react";
+import { MainLayout } from "@/components/layout/MainLayout";
+import { DataTable } from "@/components/ui/DataTable";
+import { Modal } from "@/components/ui/Modal";
+import { SelectField } from "@/components/ui/SelectField";
+import { DatePickerField } from "@/components/ui/DatePickerField";
+import { ExportExcelModal } from "@/components/ui/ExportExcelModal";
+import { confirmDeleteToast } from "@/components/ui/ConfirmToast";
+import { useDebounce } from "@/hooks/useDebounce";
+import { request } from "@/utils/request";
+import { API_ENDPOINTS } from "@/utils/endpoints";
+import { MODULE_CONFIGS } from "@/config/modules";
+
+const buildInitialForm = (fields) => {
+  const initial = {};
+  fields.forEach((f) => {
+    initial[f.name] = f.defaultValue ?? "";
+  });
+  return initial;
+};
+
+export function ModuleCrudPage({ moduleKey }) {
+  const config = MODULE_CONFIGS[moduleKey];
+
+  const isViewer = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("ga_user") || "null")?.role === "Viewer";
+    } catch {
+      return false;
+    }
+  })();
+
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 350);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 1,
+  });
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(() => buildInitialForm(config.fields));
+  const [saving, setSaving] = useState(false);
+  const [dynamicOptions, setDynamicOptions] = useState({
+    business_units: [],
+    office_boys: [],
+    vendors: [],
+    departments: [],
+  });
+
+  useEffect(() => {
+    const loadMasterOptions = async () => {
+      try {
+        const [buRes, obRes, vndRes, deptRes] = await Promise.all([
+          request.get(API_ENDPOINTS.BUSINESS_UNITS.LIST, { page: 1, limit: 200 }),
+          request.get(API_ENDPOINTS.OFFICE_BOYS.LIST, { page: 1, limit: 200 }),
+          request.get(API_ENDPOINTS.VENDORS.LIST, { page: 1, limit: 200 }),
+          request.get(API_ENDPOINTS.DEPARTMENTS.LIST, { page: 1, limit: 200 }),
+        ]);
+        setDynamicOptions({
+          business_units: (buRes.data || []).map((b) => b.nama),
+          office_boys: (obRes.data || []).map((o) => o.nama),
+          vendors: (vndRes.data || []).map((v) => v.nama),
+          departments: (deptRes.data || []).map((d) => d.nama),
+        });
+      } catch {
+        // Ignore if backend not ready
+      }
+    };
+    loadMasterOptions();
+  }, [modalOpen]);
+
+  useEffect(() => {
+    setSearch("");
+    setPage(1);
+    setForm(buildInitialForm(config.fields));
+  }, [moduleKey, config.fields]);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await request.get(config.endpoint.LIST, {
+        page,
+        limit,
+        search: debouncedSearch,
+      });
+      setRows(res.data || []);
+      setPagination(res.pagination || { page: 1, limit, total: 0, totalPages: 1 });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [config.endpoint.LIST, page, limit, debouncedSearch]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const openCreate = () => {
+    setEditingId(null);
+    setForm(buildInitialForm(config.fields));
+    setModalOpen(true);
+  };
+
+  const openEdit = (row) => {
+    setEditingId(row.id);
+    const nextForm = {};
+    config.fields.forEach((f) => {
+      nextForm[f.name] = row[f.name] ?? f.defaultValue ?? "";
+    });
+    setForm(nextForm);
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    for (const field of config.fields) {
+      if (field.required && !form[field.name] && form[field.name] !== 0) {
+        toast.error(`Field ${field.label} wajib diisi`);
+        return;
+      }
+    }
+
+    setSaving(true);
+    try {
+      if (editingId) {
+        await request.put(config.endpoint.DETAIL(editingId), form);
+        toast.success("Data berhasil diperbarui");
+      } else {
+        await request.post(config.endpoint.LIST, form);
+        toast.success("Data berhasil ditambahkan");
+      }
+      setModalOpen(false);
+      fetchData();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = (row) => {
+    confirmDeleteToast(row[config.nameField] || "ini", async () => {
+      try {
+        await request.delete(config.endpoint.DETAIL(row.id));
+        toast.success("Data berhasil dihapus");
+        fetchData();
+      } catch (err) {
+        toast.error(err.message);
+      }
+    });
+  };
+
+  return (
+    <MainLayout title={config.title} subtitle={config.subtitle}>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+          >
+            <FileDown className="h-4 w-4 text-emerald-600" />
+            Export Excel
+          </button>
+          {!isViewer && (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-slate-800"
+            >
+              <Plus className="h-4 w-4" />
+              {config.addLabel}
+            </button>
+          )}
+        </div>
+
+        <DataTable
+          columns={config.columns}
+          data={rows}
+          loading={loading}
+          error={error}
+          search={search}
+          onSearchChange={(val) => {
+            setSearch(val);
+            setPage(1);
+          }}
+          pagination={pagination}
+          onPageChange={setPage}
+          onLimitChange={(newLimit) => {
+            setLimit(newLimit);
+            setPage(1);
+          }}
+          onEdit={isViewer ? undefined : openEdit}
+          onDelete={isViewer ? undefined : handleDelete}
+        />
+      </div>
+
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingId ? `Edit ${config.title}` : config.addLabel}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {config.fields.map((field) => {
+              if (field.type === "select" || field.type === "dynamic-select") {
+                const opts =
+                  field.type === "dynamic-select"
+                    ? dynamicOptions[field.source] || []
+                    : field.options;
+                return (
+                  <div key={field.name} className={field.fullWidth ? "sm:col-span-2" : ""}>
+                    <SelectField
+                      label={field.label}
+                      required={field.required}
+                      options={opts}
+                      value={form[field.name]}
+                      onChange={(val) => setForm({ ...form, [field.name]: val })}
+                    />
+                  </div>
+                );
+              }
+              if (field.type === "date") {
+                return (
+                  <div key={field.name} className={field.fullWidth ? "sm:col-span-2" : ""}>
+                    <DatePickerField
+                      label={field.label}
+                      required={field.required}
+                      value={form[field.name]}
+                      onChange={(val) => setForm({ ...form, [field.name]: val })}
+                    />
+                  </div>
+                );
+              }
+              if (field.type === "textarea") {
+                return (
+                  <div key={field.name} className="space-y-1.5 sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-700">
+                      {field.label}
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={form[field.name] ?? ""}
+                      onChange={(e) => setForm({ ...form, [field.name]: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 p-3 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                    />
+                  </div>
+                );
+              }
+              return (
+                <div key={field.name} className={`space-y-1.5 ${field.fullWidth ? "sm:col-span-2" : ""}`}>
+                  <label className="block text-xs font-medium text-slate-700">
+                    {field.label} {field.required && <span className="text-rose-500">*</span>}
+                  </label>
+                  <input
+                    type={field.type}
+                    value={form[field.name] ?? ""}
+                    onChange={(e) => setForm({ ...form, [field.name]: e.target.value })}
+                    className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+            >
+              {saving ? "Menyimpan..." : "Simpan"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ExportExcelModal
+        isOpen={exportOpen}
+        onClose={() => setExportOpen(false)}
+        endpoint={config.endpoint.LIST}
+        columns={config.columns}
+        fileName={config.fileName}
+        title={`Export ${config.title} ke Excel`}
+      />
+    </MainLayout>
+  );
+}
