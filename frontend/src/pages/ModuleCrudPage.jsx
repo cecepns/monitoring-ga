@@ -59,6 +59,7 @@ export function ModuleCrudPage({ moduleKey }) {
     departments: [],
   });
   const [stockSummary, setStockSummary] = useState([]);
+  const [suppliesTab, setSuppliesTab] = useState("transactions");
 
   useEffect(() => {
     const loadMasterOptions = async () => {
@@ -192,95 +193,131 @@ export function ModuleCrudPage({ moduleKey }) {
   return (
     <MainLayout title={config.title} subtitle={config.subtitle}>
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => setExportOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
-          >
-            <FileDown className="h-4 w-4 text-emerald-600" />
-            Export Excel
-          </button>
-          {!isViewer && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {moduleKey === "supplies" ? (
+            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setSuppliesTab("transactions")}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  suppliesTab === "transactions"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Transaksi
+              </button>
+              <button
+                type="button"
+                onClick={() => setSuppliesTab("stock")}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  suppliesTab === "stock"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Sisa Stok ({stockSummary.length})
+              </button>
+            </div>
+          ) : (
+            <div />
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={openCreate}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-slate-800"
+              onClick={() => setExportOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
             >
-              <Plus className="h-4 w-4" />
-              {config.addLabel}
+              <FileDown className="h-4 w-4 text-emerald-600" />
+              Export Excel
             </button>
-          )}
+            {!isViewer && (
+              <button
+                type="button"
+                onClick={openCreate}
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-slate-800"
+              >
+                <Plus className="h-4 w-4" />
+                {config.addLabel}
+              </button>
+            )}
+          </div>
         </div>
 
-        {moduleKey === "supplies" && stockSummary.length > 0 && (
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Ringkasan Sisa Stok per Item
-            </h3>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {stockSummary.map((item, idx) => {
-                const sisa = Number(item.sisa_stok || 0);
-                const statusClass =
-                  sisa <= 0
-                    ? "border-rose-200 bg-rose-50/70 text-rose-700"
-                    : sisa <= 5
-                    ? "border-amber-200 bg-amber-50/70 text-amber-700"
-                    : "border-emerald-200 bg-emerald-50/60 text-emerald-700";
-                const statusLabel =
-                  sisa <= 0 ? "Habis" : sisa <= 5 ? "Menipis" : "Aman";
-                return (
-                  <div
-                    key={`${item.kode_barang}-${item.barang}-${idx}`}
-                    className={`rounded-lg border p-3 ${statusClass}`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        {item.kode_barang && (
-                          <p className="truncate text-[10px] font-semibold uppercase opacity-75">
-                            {item.kode_barang}
-                          </p>
-                        )}
-                        <p className="truncate text-sm font-semibold text-slate-900">
-                          {item.barang}
-                        </p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold">
-                        {statusLabel}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-lg font-bold">
-                      {sisa} <span className="text-xs font-medium">{item.satuan}</span>
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-slate-600">
-                      Masuk: {item.total_masuk} • Keluar: {item.total_keluar}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
+        {moduleKey === "supplies" && suppliesTab === "stock" ? (
+          <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-3 w-12">No</th>
+                  <th className="px-4 py-3">Kode Barang</th>
+                  <th className="px-4 py-3">Nama Barang</th>
+                  <th className="px-4 py-3">Total Masuk</th>
+                  <th className="px-4 py-3">Total Keluar</th>
+                  <th className="px-4 py-3">Sisa Stok</th>
+                  <th className="px-4 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {stockSummary.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-500">
+                      Belum ada data stok.
+                    </td>
+                  </tr>
+                ) : (
+                  stockSummary.map((item, idx) => {
+                    const sisa = Number(item.sisa_stok || 0);
+                    const badgeClass =
+                      sisa <= 0
+                        ? "bg-rose-100 text-rose-700"
+                        : sisa <= 5
+                        ? "bg-amber-100 text-amber-700"
+                        : "bg-emerald-100 text-emerald-700";
+                    const statusLabel =
+                      sisa <= 0 ? "Habis" : sisa <= 5 ? "Menipis" : "Aman";
+                    return (
+                      <tr key={`${item.kode_barang}-${item.barang}-${idx}`} className="hover:bg-slate-50/80">
+                        <td className="px-4 py-3 text-xs font-medium text-slate-500">{idx + 1}</td>
+                        <td className="px-4 py-3 text-slate-600">{item.kode_barang || "-"}</td>
+                        <td className="px-4 py-3 font-medium text-slate-900">{item.barang}</td>
+                        <td className="px-4 py-3 text-slate-600">{item.total_masuk} {item.satuan}</td>
+                        <td className="px-4 py-3 text-slate-600">{item.total_keluar} {item.satuan}</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900">{sisa} {item.satuan}</td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}>
+                            {statusLabel}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
+        ) : (
+          <DataTable
+            columns={config.columns}
+            data={rows}
+            loading={loading}
+            error={error}
+            search={search}
+            onSearchChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
+            pagination={pagination}
+            onPageChange={setPage}
+            onLimitChange={(newLimit) => {
+              setLimit(newLimit);
+              setPage(1);
+            }}
+            onEdit={isViewer ? undefined : openEdit}
+            onDelete={isViewer ? undefined : handleDelete}
+          />
         )}
-
-        <DataTable
-          columns={config.columns}
-          data={rows}
-          loading={loading}
-          error={error}
-          search={search}
-          onSearchChange={(val) => {
-            setSearch(val);
-            setPage(1);
-          }}
-          pagination={pagination}
-          onPageChange={setPage}
-          onLimitChange={(newLimit) => {
-            setLimit(newLimit);
-            setPage(1);
-          }}
-          onEdit={isViewer ? undefined : openEdit}
-          onDelete={isViewer ? undefined : handleDelete}
-        />
       </div>
 
       <Modal
