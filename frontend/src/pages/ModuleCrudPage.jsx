@@ -270,13 +270,11 @@ export function ModuleCrudPage({ moduleKey }) {
                   stockSummary.map((item, idx) => {
                     const sisa = Number(item.sisa_stok || 0);
                     const badgeClass =
-                      sisa <= 0
+                      sisa <= 7
                         ? "bg-rose-100 text-rose-700"
-                        : sisa <= 5
-                        ? "bg-amber-100 text-amber-700"
                         : "bg-emerald-100 text-emerald-700";
                     const statusLabel =
-                      sisa <= 0 ? "Habis" : sisa <= 5 ? "Menipis" : "Aman";
+                      sisa <= 0 ? "Habis" : sisa <= 7 ? "Menipis" : "Aman";
                     return (
                       <tr key={`${item.kode_barang}-${item.barang}-${idx}`} className="hover:bg-slate-50/80">
                         <td className="px-4 py-3 text-xs font-medium text-slate-500">{idx + 1}</td>
