@@ -131,6 +131,14 @@ export default function App() {
           }
         />
         <Route
+          path="/items"
+          element={
+            <ProtectedRoute user={user}>
+              <ModuleCrudPage moduleKey="items" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/users"
           element={
             <ProtectedRoute user={user}>

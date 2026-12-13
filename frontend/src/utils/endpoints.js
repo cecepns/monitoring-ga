@@ -56,4 +56,8 @@ export const API_ENDPOINTS = {
     LIST: "/tasks",
     DETAIL: (id) => `/tasks/${id}`,
   },
+  ITEMS: {
+    LIST: "/items",
+    DETAIL: (id) => `/items/${id}`,
+  },
 };

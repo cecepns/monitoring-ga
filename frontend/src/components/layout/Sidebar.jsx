@@ -52,6 +52,7 @@ const MENU_GROUPS = [
       { path: "/office-boys", label: "Master OB", icon: UserCheck },
       { path: "/vendors", label: "Master Vendor", icon: Store },
       { path: "/departments", label: "Master Departemen", icon: Network },
+      { path: "/items", label: "Master Barang", icon: Package },
     ],
   },
   {

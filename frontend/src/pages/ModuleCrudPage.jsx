@@ -57,6 +57,7 @@ export function ModuleCrudPage({ moduleKey }) {
     office_boys: [],
     vendors: [],
     departments: [],
+    items: [],
   });
   const [stockSummary, setStockSummary] = useState([]);
   const [suppliesTab, setSuppliesTab] = useState("transactions");
@@ -64,17 +65,19 @@ export function ModuleCrudPage({ moduleKey }) {
   useEffect(() => {
     const loadMasterOptions = async () => {
       try {
-        const [buRes, obRes, vndRes, deptRes] = await Promise.all([
+        const [buRes, obRes, vndRes, deptRes, itemRes] = await Promise.all([
           request.get(API_ENDPOINTS.BUSINESS_UNITS.LIST, { page: 1, limit: 200 }),
           request.get(API_ENDPOINTS.OFFICE_BOYS.LIST, { page: 1, limit: 200 }),
           request.get(API_ENDPOINTS.VENDORS.LIST, { page: 1, limit: 200 }),
           request.get(API_ENDPOINTS.DEPARTMENTS.LIST, { page: 1, limit: 200 }),
+          request.get(API_ENDPOINTS.ITEMS.LIST, { page: 1, limit: 200 }),
         ]);
         setDynamicOptions({
           business_units: (buRes.data || []).map((b) => b.nama),
           office_boys: (obRes.data || []).map((o) => o.nama),
           vendors: (vndRes.data || []).map((v) => v.nama),
           departments: (deptRes.data || []).map((d) => d.nama),
+          items: (itemRes.data || []).map((i) => i.nama),
         });
       } catch {
         // Ignore if backend not ready

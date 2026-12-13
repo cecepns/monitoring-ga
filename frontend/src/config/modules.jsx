@@ -133,7 +133,7 @@ export const MODULE_CONFIGS = {
       { name: "unit_bisnis", label: "Unit Bisnis", type: "dynamic-select", source: "business_units", required: true },
       { name: "tanggal", label: "Tanggal Transaksi", type: "date", required: true },
       { name: "kode_barang", label: "Kode Barang", type: "text" },
-      { name: "barang", label: "Nama Barang", type: "text", required: true },
+      { name: "barang", label: "Nama Barang", type: "dynamic-select", source: "items", required: true },
       {
         name: "jenis",
         label: "Jenis Transaksi",
@@ -472,6 +472,32 @@ export const MODULE_CONFIGS = {
         ],
         defaultValue: "Not started",
       },
+    ],
+  },
+  items: {
+    title: "Master Barang",
+    subtitle: "Kelola daftar barang household supplies agar transaksi konsisten",
+    addLabel: "Tambah Barang",
+    endpoint: API_ENDPOINTS.ITEMS,
+    fileName: "master-barang",
+    nameField: "nama",
+    columns: [
+      { key: "kode_barang", label: "Kode Barang" },
+      { key: "nama", label: "Nama Barang" },
+      { key: "satuan", label: "Satuan" },
+      { key: "keterangan", label: "Keterangan" },
+    ],
+    fields: [
+      { name: "kode_barang", label: "Kode Barang", type: "text" },
+      { name: "nama", label: "Nama Barang", type: "text", required: true },
+      {
+        name: "satuan",
+        label: "Satuan",
+        type: "select",
+        options: ["pcs", "box", "pack", "botol", "kg", "liter", "unit"],
+        defaultValue: "pcs",
+      },
+      { name: "keterangan", label: "Keterangan", type: "textarea", fullWidth: true },
     ],
   },
 };

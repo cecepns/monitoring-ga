@@ -177,6 +177,13 @@ const MODULES = {
     allowedFields: ["tugas", "dari_tanggal", "deadline", "link_tugas", "status"],
     requiredFields: ["tugas", "dari_tanggal", "deadline"],
   },
+  items: {
+    table: "items",
+    dateColumn: "created_at",
+    searchColumns: ["kode_barang", "nama", "satuan", "keterangan"],
+    allowedFields: ["kode_barang", "nama", "satuan", "keterangan"],
+    requiredFields: ["nama", "satuan"],
+  },
 };
 
 // Helper: sanitize payload to allowed fields & convert empty strings on nullable dates
@@ -613,6 +620,17 @@ async function ensureMasterTables() {
         deadline DATE NOT NULL,
         link_tugas VARCHAR(500) DEFAULT '',
         status VARCHAR(50) DEFAULT 'Not started',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      )
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS items (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        kode_barang VARCHAR(100) DEFAULT '',
+        nama VARCHAR(150) NOT NULL,
+        satuan VARCHAR(50) DEFAULT 'pcs',
+        keterangan TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       )
