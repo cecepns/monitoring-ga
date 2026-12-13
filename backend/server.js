@@ -298,14 +298,14 @@ app.get("/api/supplies/stock", async (req, res) => {
   try {
     const [rows] = await pool.query(`
       SELECT
-        kode_barang,
-        barang,
-        satuan,
+        MAX(NULLIF(TRIM(kode_barang), '')) AS kode_barang,
+        MAX(TRIM(barang)) AS barang,
+        LOWER(TRIM(satuan)) AS satuan,
         SUM(CASE WHEN jenis = 'Barang Masuk' THEN jumlah ELSE 0 END) AS total_masuk,
         SUM(CASE WHEN jenis = 'Barang Keluar' THEN jumlah ELSE 0 END) AS total_keluar,
         SUM(CASE WHEN jenis = 'Barang Masuk' THEN jumlah ELSE -jumlah END) AS sisa_stok
       FROM supplies
-      GROUP BY kode_barang, barang, satuan
+      GROUP BY UPPER(TRIM(barang)), LOWER(TRIM(satuan))
       ORDER BY sisa_stok ASC, barang ASC
     `);
     res.json({ success: true, data: rows });
