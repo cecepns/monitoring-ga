@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Plus, FileDown, Upload } from "lucide-react";
+import { Plus, FileDown, Upload, FileSpreadsheet } from "lucide-react";
+import * as XLSX from "xlsx";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { DataTable } from "@/components/ui/DataTable";
 import { Modal } from "@/components/ui/Modal";
@@ -61,6 +62,9 @@ export function ModuleCrudPage({ moduleKey }) {
   });
   const [stockSummary, setStockSummary] = useState([]);
   const [suppliesTab, setSuppliesTab] = useState("transactions");
+  const [importOpen, setImportOpen] = useState(false);
+  const [importRows, setImportRows] = useState([]);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     const loadMasterOptions = async () => {
@@ -193,6 +197,61 @@ export function ModuleCrudPage({ moduleKey }) {
     });
   };
 
+  const handleDownloadTemplate = () => {
+    const templateData = [
+      {
+        "Kode Barang": "BRG-001",
+        "Nama Barang": "Kertas A4 80gsm",
+        Satuan: "box",
+        Keterangan: "Contoh pengisian",
+      },
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Template Barang");
+    XLSX.writeFile(wb, "template-master-barang.xlsx");
+  };
+
+  const handleImportFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const wb = XLSX.read(evt.target.result, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws);
+      const mapped = json
+        .map((r) => ({
+          kode_barang: r["Kode Barang"] ?? r.kode_barang ?? "",
+          nama: r["Nama Barang"] ?? r.nama ?? "",
+          satuan: r["Satuan"] ?? r.satuan ?? "pcs",
+          keterangan: r["Keterangan"] ?? r.keterangan ?? "",
+        }))
+        .filter((r) => String(r.nama).trim() !== "");
+      setImportRows(mapped);
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleBulkImport = async () => {
+    if (importRows.length === 0) {
+      toast.error("Pilih file Excel yang berisi data barang");
+      return;
+    }
+    setImporting(true);
+    try {
+      const res = await request.post(API_ENDPOINTS.ITEMS.BULK, { items: importRows });
+      toast.success(res.message || "Import berhasil");
+      setImportOpen(false);
+      setImportRows([]);
+      fetchData();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <MainLayout title={config.title} subtitle={config.subtitle}>
       <div className="space-y-4">
@@ -227,6 +286,19 @@ export function ModuleCrudPage({ moduleKey }) {
           )}
 
           <div className="flex flex-wrap items-center gap-2">
+            {moduleKey === "items" && !isViewer && (
+              <button
+                type="button"
+                onClick={() => {
+                  setImportRows([]);
+                  setImportOpen(true);
+                }}
+                className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-medium text-indigo-700 shadow-xs transition-colors hover:bg-indigo-100"
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                Import Excel
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setExportOpen(true)}
@@ -278,7 +350,62 @@ export function ModuleCrudPage({ moduleKey }) {
                         : "bg-emerald-100 text-emerald-700";
                     const statusLabel =
                       sisa <= 0 ? "Habis" : sisa <= 7 ? "Menipis" : "Aman";
-                    return (
+                    const handleDownloadTemplate = () => {
+    const templateData = [
+      {
+        "Kode Barang": "BRG-001",
+        "Nama Barang": "Kertas A4 80gsm",
+        Satuan: "box",
+        Keterangan: "Contoh pengisian",
+      },
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Template Barang");
+    XLSX.writeFile(wb, "template-master-barang.xlsx");
+  };
+
+  const handleImportFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const wb = XLSX.read(evt.target.result, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws);
+      const mapped = json
+        .map((r) => ({
+          kode_barang: r["Kode Barang"] ?? r.kode_barang ?? "",
+          nama: r["Nama Barang"] ?? r.nama ?? "",
+          satuan: r["Satuan"] ?? r.satuan ?? "pcs",
+          keterangan: r["Keterangan"] ?? r.keterangan ?? "",
+        }))
+        .filter((r) => String(r.nama).trim() !== "");
+      setImportRows(mapped);
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleBulkImport = async () => {
+    if (importRows.length === 0) {
+      toast.error("Pilih file Excel yang berisi data barang");
+      return;
+    }
+    setImporting(true);
+    try {
+      const res = await request.post(API_ENDPOINTS.ITEMS.BULK, { items: importRows });
+      toast.success(res.message || "Import berhasil");
+      setImportOpen(false);
+      setImportRows([]);
+      fetchData();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  return (
                       <tr key={`${item.kode_barang}-${item.barang}-${idx}`} className="hover:bg-slate-50/80">
                         <td className="px-4 py-3 text-xs font-medium text-slate-500">{idx + 1}</td>
                         <td className="px-4 py-3 text-slate-600">{item.kode_barang || "-"}</td>
@@ -334,7 +461,62 @@ export function ModuleCrudPage({ moduleKey }) {
                   field.type === "dynamic-select"
                     ? dynamicOptions[field.source] || []
                     : field.options;
-                return (
+                const handleDownloadTemplate = () => {
+    const templateData = [
+      {
+        "Kode Barang": "BRG-001",
+        "Nama Barang": "Kertas A4 80gsm",
+        Satuan: "box",
+        Keterangan: "Contoh pengisian",
+      },
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Template Barang");
+    XLSX.writeFile(wb, "template-master-barang.xlsx");
+  };
+
+  const handleImportFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const wb = XLSX.read(evt.target.result, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws);
+      const mapped = json
+        .map((r) => ({
+          kode_barang: r["Kode Barang"] ?? r.kode_barang ?? "",
+          nama: r["Nama Barang"] ?? r.nama ?? "",
+          satuan: r["Satuan"] ?? r.satuan ?? "pcs",
+          keterangan: r["Keterangan"] ?? r.keterangan ?? "",
+        }))
+        .filter((r) => String(r.nama).trim() !== "");
+      setImportRows(mapped);
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleBulkImport = async () => {
+    if (importRows.length === 0) {
+      toast.error("Pilih file Excel yang berisi data barang");
+      return;
+    }
+    setImporting(true);
+    try {
+      const res = await request.post(API_ENDPOINTS.ITEMS.BULK, { items: importRows });
+      toast.success(res.message || "Import berhasil");
+      setImportOpen(false);
+      setImportRows([]);
+      fetchData();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  return (
                   <div key={field.name} className={field.fullWidth ? "sm:col-span-2" : ""}>
                     <SelectField
                       label={field.label}
@@ -347,7 +529,62 @@ export function ModuleCrudPage({ moduleKey }) {
                 );
               }
               if (field.type === "date") {
-                return (
+                const handleDownloadTemplate = () => {
+    const templateData = [
+      {
+        "Kode Barang": "BRG-001",
+        "Nama Barang": "Kertas A4 80gsm",
+        Satuan: "box",
+        Keterangan: "Contoh pengisian",
+      },
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Template Barang");
+    XLSX.writeFile(wb, "template-master-barang.xlsx");
+  };
+
+  const handleImportFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const wb = XLSX.read(evt.target.result, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws);
+      const mapped = json
+        .map((r) => ({
+          kode_barang: r["Kode Barang"] ?? r.kode_barang ?? "",
+          nama: r["Nama Barang"] ?? r.nama ?? "",
+          satuan: r["Satuan"] ?? r.satuan ?? "pcs",
+          keterangan: r["Keterangan"] ?? r.keterangan ?? "",
+        }))
+        .filter((r) => String(r.nama).trim() !== "");
+      setImportRows(mapped);
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleBulkImport = async () => {
+    if (importRows.length === 0) {
+      toast.error("Pilih file Excel yang berisi data barang");
+      return;
+    }
+    setImporting(true);
+    try {
+      const res = await request.post(API_ENDPOINTS.ITEMS.BULK, { items: importRows });
+      toast.success(res.message || "Import berhasil");
+      setImportOpen(false);
+      setImportRows([]);
+      fetchData();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  return (
                   <div key={field.name} className={field.fullWidth ? "sm:col-span-2" : ""}>
                     <DatePickerField
                       label={field.label}
@@ -359,7 +596,62 @@ export function ModuleCrudPage({ moduleKey }) {
                 );
               }
               if (field.type === "textarea") {
-                return (
+                const handleDownloadTemplate = () => {
+    const templateData = [
+      {
+        "Kode Barang": "BRG-001",
+        "Nama Barang": "Kertas A4 80gsm",
+        Satuan: "box",
+        Keterangan: "Contoh pengisian",
+      },
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Template Barang");
+    XLSX.writeFile(wb, "template-master-barang.xlsx");
+  };
+
+  const handleImportFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const wb = XLSX.read(evt.target.result, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws);
+      const mapped = json
+        .map((r) => ({
+          kode_barang: r["Kode Barang"] ?? r.kode_barang ?? "",
+          nama: r["Nama Barang"] ?? r.nama ?? "",
+          satuan: r["Satuan"] ?? r.satuan ?? "pcs",
+          keterangan: r["Keterangan"] ?? r.keterangan ?? "",
+        }))
+        .filter((r) => String(r.nama).trim() !== "");
+      setImportRows(mapped);
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleBulkImport = async () => {
+    if (importRows.length === 0) {
+      toast.error("Pilih file Excel yang berisi data barang");
+      return;
+    }
+    setImporting(true);
+    try {
+      const res = await request.post(API_ENDPOINTS.ITEMS.BULK, { items: importRows });
+      toast.success(res.message || "Import berhasil");
+      setImportOpen(false);
+      setImportRows([]);
+      fetchData();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  return (
                   <div key={field.name} className="space-y-1.5 sm:col-span-2">
                     <label className="block text-xs font-medium text-slate-700">
                       {field.label}
@@ -375,7 +667,62 @@ export function ModuleCrudPage({ moduleKey }) {
               }
               if (field.type === "file") {
                 const pickedFile = fileInputs[field.name];
-                return (
+                const handleDownloadTemplate = () => {
+    const templateData = [
+      {
+        "Kode Barang": "BRG-001",
+        "Nama Barang": "Kertas A4 80gsm",
+        Satuan: "box",
+        Keterangan: "Contoh pengisian",
+      },
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Template Barang");
+    XLSX.writeFile(wb, "template-master-barang.xlsx");
+  };
+
+  const handleImportFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const wb = XLSX.read(evt.target.result, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws);
+      const mapped = json
+        .map((r) => ({
+          kode_barang: r["Kode Barang"] ?? r.kode_barang ?? "",
+          nama: r["Nama Barang"] ?? r.nama ?? "",
+          satuan: r["Satuan"] ?? r.satuan ?? "pcs",
+          keterangan: r["Keterangan"] ?? r.keterangan ?? "",
+        }))
+        .filter((r) => String(r.nama).trim() !== "");
+      setImportRows(mapped);
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleBulkImport = async () => {
+    if (importRows.length === 0) {
+      toast.error("Pilih file Excel yang berisi data barang");
+      return;
+    }
+    setImporting(true);
+    try {
+      const res = await request.post(API_ENDPOINTS.ITEMS.BULK, { items: importRows });
+      toast.success(res.message || "Import berhasil");
+      setImportOpen(false);
+      setImportRows([]);
+      fetchData();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  return (
                   <div key={field.name} className="space-y-1.5 sm:col-span-2">
                     <label className="block text-xs font-medium text-slate-700">
                       {field.label}
@@ -400,7 +747,62 @@ export function ModuleCrudPage({ moduleKey }) {
                   </div>
                 );
               }
-              return (
+              const handleDownloadTemplate = () => {
+    const templateData = [
+      {
+        "Kode Barang": "BRG-001",
+        "Nama Barang": "Kertas A4 80gsm",
+        Satuan: "box",
+        Keterangan: "Contoh pengisian",
+      },
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Template Barang");
+    XLSX.writeFile(wb, "template-master-barang.xlsx");
+  };
+
+  const handleImportFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const wb = XLSX.read(evt.target.result, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws);
+      const mapped = json
+        .map((r) => ({
+          kode_barang: r["Kode Barang"] ?? r.kode_barang ?? "",
+          nama: r["Nama Barang"] ?? r.nama ?? "",
+          satuan: r["Satuan"] ?? r.satuan ?? "pcs",
+          keterangan: r["Keterangan"] ?? r.keterangan ?? "",
+        }))
+        .filter((r) => String(r.nama).trim() !== "");
+      setImportRows(mapped);
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleBulkImport = async () => {
+    if (importRows.length === 0) {
+      toast.error("Pilih file Excel yang berisi data barang");
+      return;
+    }
+    setImporting(true);
+    try {
+      const res = await request.post(API_ENDPOINTS.ITEMS.BULK, { items: importRows });
+      toast.success(res.message || "Import berhasil");
+      setImportOpen(false);
+      setImportRows([]);
+      fetchData();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  return (
                 <div key={field.name} className={`space-y-1.5 ${field.fullWidth ? "sm:col-span-2" : ""}`}>
                   <label className="block text-xs font-medium text-slate-700">
                     {field.label} {field.required && <span className="text-rose-500">*</span>}
@@ -444,6 +846,65 @@ export function ModuleCrudPage({ moduleKey }) {
         fileName={config.fileName}
         title={`Export ${config.title} ke Excel`}
       />
+
+      <Modal
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+        title="Import Bulk Master Barang (Excel)"
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div>
+              <p className="text-xs font-semibold text-slate-800">Template Excel</p>
+              <p className="text-[11px] text-slate-500">
+                Gunakan template agar format kolom sesuai.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleDownloadTemplate}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            >
+              <FileDown className="h-3.5 w-3.5 text-emerald-600" />
+              Download Template
+            </button>
+          </div>
+
+          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/50 p-5 text-center hover:bg-slate-100/70">
+            <Upload className="h-6 w-6 text-indigo-500" />
+            <span className="text-xs font-medium text-slate-700">
+              {importRows.length > 0
+                ? `${importRows.length} baris barang siap diimport`
+                : "Pilih file Excel (.xlsx / .xls)"}
+            </span>
+            <input
+              type="file"
+              accept=".xlsx,.xls"
+              onChange={handleImportFileChange}
+              className="hidden"
+            />
+          </label>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setImportOpen(false)}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={importing || importRows.length === 0}
+              onClick={handleBulkImport}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+            >
+              {importing ? "Mengimport..." : `Import ${importRows.length} Data`}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </MainLayout>
   );
 }

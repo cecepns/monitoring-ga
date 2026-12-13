@@ -300,6 +300,30 @@ app.get("/api/dashboard", async (req, res) => {
   }
 });
 
+// Bulk import Master Barang
+app.post("/api/items/bulk", async (req, res) => {
+  try {
+    const items = Array.isArray(req.body.items) ? req.body.items : [];
+    const valid = items
+      .filter((i) => i && String(i.nama || "").trim() !== "")
+      .map((i) => [
+        String(i.kode_barang || "").trim(),
+        String(i.nama || "").trim(),
+        String(i.satuan || "pcs").trim() || "pcs",
+        String(i.keterangan || "").trim(),
+      ]);
+
+    if (valid.length === 0) {
+      return res.status(400).json({ success: false, message: "Tidak ada data barang valid untuk diimport" });
+    }
+
+    await pool.query("INSERT INTO items (kode_barang, nama, satuan, keterangan) VALUES ?", [valid]);
+    res.status(201).json({ success: true, message: `${valid.length} barang berhasil diimport` });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // Stock summary per item for Household Supplies
 app.get("/api/supplies/stock", async (req, res) => {
   try {

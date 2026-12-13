@@ -59,5 +59,6 @@ export const API_ENDPOINTS = {
   ITEMS: {
     LIST: "/items",
     DETAIL: (id) => `/items/${id}`,
+    BULK: "/items/bulk",
   },
 };
