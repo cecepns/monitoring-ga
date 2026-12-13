@@ -1,6 +1,49 @@
 import { API_ENDPOINTS } from "@/utils/endpoints";
 import { formatCurrencyID, formatDateID } from "@/utils/excel";
 
+const ASSET_URL =
+  import.meta.env.VITE_ASSET_URL ||
+  "https://api.kingcreativestudio.my.id/monitoring-ga";
+
+const renderAttachments = (row) => {
+  const hasAny = row.dokumen_pendukung || row.foto_temuan || row.link_gdrive;
+  if (!hasAny) return <span className="text-xs text-slate-400">-</span>;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {row.dokumen_pendukung && (
+        <a
+          href={`${ASSET_URL}${row.dokumen_pendukung}`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-200"
+        >
+          Dokumen
+        </a>
+      )}
+      {row.foto_temuan && (
+        <a
+          href={`${ASSET_URL}${row.foto_temuan}`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center rounded-md bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 hover:bg-sky-100"
+        >
+          Foto
+        </a>
+      )}
+      {row.link_gdrive && (
+        <a
+          href={row.link_gdrive}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+        >
+          GDrive
+        </a>
+      )}
+    </div>
+  );
+};
+
 export const MODULE_CONFIGS = {
   housekeeping: {
     title: "Housekeeping & OB",
@@ -22,6 +65,7 @@ export const MODULE_CONFIGS = {
       { key: "aktivitas", label: "Aktivitas" },
       { key: "status", label: "Status" },
       { key: "catatan", label: "Catatan" },
+      { key: "dokumen_pendukung", label: "Lampiran", render: renderAttachments },
     ],
     fields: [
       { name: "unit_bisnis", label: "Unit Bisnis", type: "dynamic-select", source: "business_units", required: true },
@@ -67,6 +111,7 @@ export const MODULE_CONFIGS = {
       },
       { key: "pic", label: "PIC / Penerima" },
       { key: "catatan", label: "Keterangan" },
+      { key: "dokumen_pendukung", label: "Lampiran", render: renderAttachments },
     ],
     fields: [
       { name: "unit_bisnis", label: "Unit Bisnis", type: "dynamic-select", source: "business_units", required: true },
@@ -119,6 +164,7 @@ export const MODULE_CONFIGS = {
       },
       { key: "status", label: "Status Proses" },
       { key: "invoice", label: "Nomor Invoice" },
+      { key: "dokumen_pendukung", label: "Lampiran", render: renderAttachments },
     ],
     fields: [
       { name: "unit_bisnis", label: "Unit Bisnis", type: "dynamic-select", source: "business_units", required: true },
@@ -171,6 +217,7 @@ export const MODULE_CONFIGS = {
       },
       { key: "verifikasi", label: "Verifikasi" },
       { key: "status", label: "Status" },
+      { key: "dokumen_pendukung", label: "Lampiran", render: renderAttachments },
     ],
     fields: [
       { name: "unit_bisnis", label: "Unit Bisnis", type: "dynamic-select", source: "business_units", required: true },
@@ -226,6 +273,7 @@ export const MODULE_CONFIGS = {
         exportValue: (r) => formatDateID(r.review),
       },
       { key: "status", label: "Status SOP" },
+      { key: "dokumen_pendukung", label: "Lampiran", render: renderAttachments },
     ],
     fields: [
       { name: "unit_bisnis", label: "Unit Bisnis", type: "dynamic-select", source: "business_units", required: true },
