@@ -5,6 +5,40 @@ const ASSET_URL =
   import.meta.env.VITE_ASSET_URL ||
   "https://api.kingcreativestudio.my.id/monitoring-ga";
 
+const isImageFile = (path) =>
+  /\.(jpg|jpeg|png|webp|gif)$/i.test(String(path || ""));
+
+const renderFilePreview = (path, label, badgeClass) => {
+  const url = `${ASSET_URL}${path}`;
+  if (isImageFile(path)) {
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        title={`Lihat ${label}`}
+        className="group relative block h-10 w-10 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 shadow-2xs"
+      >
+        <img
+          src={url}
+          alt={label}
+          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-110"
+        />
+      </a>
+    );
+  }
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${badgeClass}`}
+    >
+      {label}
+    </a>
+  );
+};
+
 const renderAttachments = (row) => {
   const hasAny =
     row.dokumen_pendukung ||
@@ -14,36 +48,24 @@ const renderAttachments = (row) => {
   if (!hasAny) return <span className="text-xs text-slate-400">-</span>;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {row.dokumen_pendukung && (
-        <a
-          href={`${ASSET_URL}${row.dokumen_pendukung}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-200"
-        >
-          Dokumen
-        </a>
-      )}
-      {row.foto_temuan && (
-        <a
-          href={`${ASSET_URL}${row.foto_temuan}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 hover:bg-amber-100"
-        >
-          Foto Sebelum
-        </a>
-      )}
-      {row.foto_setelah && (
-        <a
-          href={`${ASSET_URL}${row.foto_setelah}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center rounded-md bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 hover:bg-sky-100"
-        >
-          Foto Sesudah
-        </a>
-      )}
+      {row.dokumen_pendukung &&
+        renderFilePreview(
+          row.dokumen_pendukung,
+          "Dokumen",
+          "bg-slate-100 text-slate-700 hover:bg-slate-200"
+        )}
+      {row.foto_temuan &&
+        renderFilePreview(
+          row.foto_temuan,
+          "Foto Sebelum",
+          "bg-amber-50 text-amber-700 hover:bg-amber-100"
+        )}
+      {row.foto_setelah &&
+        renderFilePreview(
+          row.foto_setelah,
+          "Foto Sesudah",
+          "bg-sky-50 text-sky-700 hover:bg-sky-100"
+        )}
       {row.link_gdrive && (
         <a
           href={row.link_gdrive}
