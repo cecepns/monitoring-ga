@@ -173,8 +173,8 @@ const MODULES = {
   tasks: {
     table: "tasks",
     dateColumn: "dari_tanggal",
-    searchColumns: ["tugas", "status", "link_tugas"],
-    allowedFields: ["tugas", "dari_tanggal", "deadline", "link_tugas", "status"],
+    searchColumns: ["tugas", "status", "link_tugas", "keterangan"],
+    allowedFields: ["tugas", "dari_tanggal", "deadline", "link_tugas", "status", "keterangan"],
     requiredFields: ["tugas", "dari_tanggal", "deadline"],
   },
   items: {
@@ -635,6 +635,7 @@ async function ensureMasterTables() {
       "ALTER TABLE purchasing MODIFY COLUMN status VARCHAR(50) DEFAULT 'On progress'",
       "ALTER TABLE supplies ADD COLUMN kode_barang VARCHAR(100) DEFAULT ''",
       "ALTER TABLE housekeeping ADD COLUMN foto_setelah VARCHAR(255) DEFAULT NULL",
+      "ALTER TABLE tasks ADD COLUMN keterangan TEXT",
     ];
     await pool.query(`
       CREATE TABLE IF NOT EXISTS tasks (

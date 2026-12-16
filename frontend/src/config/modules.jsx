@@ -377,6 +377,7 @@ export const MODULE_CONFIGS = {
       { key: "unit_bisnis", label: "Unit Bisnis" },
       { key: "no_hp", label: "No. HP" },
       { key: "status", label: "Status" },
+      { key: "keterangan", label: "Keterangan" },
     ],
     fields: [
       { name: "nik", label: "NIK / ID", type: "text" },
@@ -473,6 +474,7 @@ export const MODULE_CONFIGS = {
           ),
       },
       { key: "status", label: "Status" },
+      { key: "keterangan", label: "Keterangan" },
     ],
     fields: [
       { name: "tugas", label: "Tugas / Project", type: "text", required: true, fullWidth: true },
@@ -494,6 +496,7 @@ export const MODULE_CONFIGS = {
         ],
         defaultValue: "Not started",
       },
+      { name: "keterangan", label: "Keterangan", type: "textarea", fullWidth: true },
     ],
   },
   items: {
